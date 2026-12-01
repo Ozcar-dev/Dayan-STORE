@@ -5,6 +5,7 @@ export type StockStatus = 'in-stock' | 'limited' | 'sold-out'
 export interface Category {
   slug: CategorySlug
   name: string
+  blurb: string
 }
 
 export interface Product {
@@ -71,4 +72,18 @@ export interface Order {
   status: OrderStatus
   created_at: string
   received_at: string | null
+  city?: string
+  state?: string
+  phone?: string
+  address?: string
+  note?: string
+}
+
+export interface DeliveryDetails {
+  name: string
+  phone: string
+  address: string
+  city: string
+  state: string
+  note: string
 }

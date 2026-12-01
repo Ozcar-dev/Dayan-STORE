@@ -1,40 +1,39 @@
-import { Link, useParams } from 'react-router-dom'
-import { useQuery } from '@tanstack/react-query'
-import { CheckCircle2, Clock } from 'lucide-react'
-import { OrderSkeleton } from '@/components/sections/OrderSkeleton'
-import { Button } from '@/components/ui/button'
-import { PageHeader } from '@/components/ui/PageHeader'
-import { ProductImage } from '@/components/ui/ProductImage'
-import { WhatsAppButton } from '@/components/ui/WhatsAppButton'
-import { OWNER_PATH } from '@/constants/site'
-import { useAuth } from '@/hooks/use-auth'
-import { useNoindex } from '@/hooks/use-noindex'
-import { useOrderMutations } from '@/hooks/use-orders'
-import { formatWhen } from '@/lib/format-date'
-import { thumbUrl } from '@/lib/image-url'
-import { fetchOrder } from '@/lib/orders-api'
-import { siteOrigin } from '@/lib/site-url'
-import { cn, formatPrice } from '@/lib/utils'
+import { Link, useParams } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
+import { CheckCircle2, Clock } from "lucide-react";
+import { OrderSkeleton } from "@/components/sections/OrderSkeleton";
+import { Button } from "@/components/ui/button";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { ProductImage } from "@/components/ui/ProductImage";
+import { WhatsAppButton } from "@/components/ui/WhatsAppButton";
+import { OWNER_PATH } from "@/constants/site";
+import { useAuth } from "@/hooks/use-auth";
+import { useNoindex } from "@/hooks/use-noindex";
+import { useOrderMutations } from "@/hooks/use-orders";
+import { formatWhen } from "@/lib/format-date";
+import { thumbUrl } from "@/lib/image-url";
+import { fetchOrder } from "@/lib/orders-api";
+import { siteOrigin } from "@/lib/site-url";
+import { cn, formatPrice } from "@/lib/utils";
 
-const UUID =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export default function Order() {
-  useNoindex()
-  const { id = '' } = useParams()
-  const valid = UUID.test(id)
-  const { session } = useAuth()
-  const { setStatus } = useOrderMutations()
+  useNoindex();
+  const { id = "" } = useParams();
+  const valid = UUID.test(id);
+  const { session } = useAuth();
+  const { setStatus } = useOrderMutations();
 
   const query = useQuery({
-    queryKey: ['order', id],
+    queryKey: ["order", id],
     queryFn: () => fetchOrder(id),
     enabled: valid,
     refetchInterval: (current) =>
-      current.state.data?.status === 'received' ? false : 15_000,
-  })
+      current.state.data?.status === "received" ? false : 15_000,
+  });
 
-  if (valid && query.isPending) return <OrderSkeleton />
+  if (valid && query.isPending) return <OrderSkeleton />;
 
   if (valid && query.isError) {
     return (
@@ -49,10 +48,10 @@ export default function Order() {
           Try again
         </Button>
       </section>
-    )
+    );
   }
 
-  const order = query.data
+  const order = query.data;
 
   if (!valid || !order) {
     return (
@@ -68,10 +67,10 @@ export default function Order() {
           Back to shop
         </Link>
       </section>
-    )
+    );
   }
 
-  const received = order.status === 'received'
+  const received = order.status === "received";
 
   return (
     <>
@@ -84,10 +83,10 @@ export default function Order() {
         <div
           role="status"
           className={cn(
-            'flex items-start gap-3 rounded-2xl p-4',
+            "flex items-start gap-3 rounded-2xl p-4",
             received
-              ? 'bg-whatsapp text-whatsapp-foreground'
-              : 'bg-secondary text-foreground',
+              ? "bg-whatsapp text-whatsapp-foreground"
+              : "bg-secondary text-foreground",
           )}
         >
           {received ? (
@@ -97,12 +96,12 @@ export default function Order() {
           )}
           <div>
             <p className="font-heading text-lg font-semibold">
-              {received ? 'Received' : 'Pending'}
+              {received ? "Received" : "Pending"}
             </p>
             <p className="text-sm">
               {received
-                ? `The seller received this order${order.received_at ? ` on ${formatWhen(order.received_at)}` : ''}.`
-                : 'Waiting for the seller to confirm. This page updates by itself.'}
+                ? `The seller received this order${order.received_at ? ` on ${formatWhen(order.received_at)}` : ""}.`
+                : "Waiting for the seller to confirm. This page updates by itself."}
             </p>
           </div>
         </div>
@@ -118,11 +117,11 @@ export default function Order() {
               onClick={() =>
                 setStatus.mutate({
                   id: order.id,
-                  status: received ? 'pending' : 'received',
+                  status: received ? "pending" : "received",
                 })
               }
             >
-              {received ? 'Undo received' : 'Mark as received'}
+              {received ? "Undo received" : "Mark as received"}
             </Button>
             <Link
               to={`${OWNER_PATH}/orders`}
@@ -148,10 +147,13 @@ export default function Order() {
               item.colour && `Colour ${item.colour}`,
             ]
               .filter(Boolean)
-              .join(' · ')
+              .join(" · ");
 
             return (
-              <li key={`${item.product_id}-${index}`} className="flex gap-4 py-4">
+              <li
+                key={`${item.product_id}-${index}`}
+                className="flex gap-4 py-4"
+              >
                 <div className="relative h-20 w-16 shrink-0 overflow-hidden rounded-xl bg-muted">
                   <ProductImage
                     src={thumbUrl(item.image)}
@@ -173,7 +175,7 @@ export default function Order() {
                   {formatPrice(item.price * item.quantity)}
                 </p>
               </li>
-            )
+            );
           })}
         </ul>
 
@@ -186,6 +188,12 @@ export default function Order() {
           </span>
         </div>
 
+        {order.city && order.state && (
+          <p className="text-sm text-muted-foreground">
+            Delivery to {order.city}, {order.state}.
+          </p>
+        )}
+
         <p className="text-sm text-muted-foreground">
           Delivery fees are confirmed with you on WhatsApp before you pay.
         </p>
@@ -196,5 +204,5 @@ export default function Order() {
         />
       </div>
     </>
-  )
+  );
 }

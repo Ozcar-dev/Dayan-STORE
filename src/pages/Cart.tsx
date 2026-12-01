@@ -1,123 +1,149 @@
-import { useState } from "react";
-import { Link } from "react-router-dom";
-import { CheckCircle2, ShoppingCart } from "lucide-react";
-import { CartRow } from "@/components/sections/CartRow";
-import { ProductsError } from "@/components/sections/ProductsError";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { PageHeader } from "@/components/ui/PageHeader";
-import { CartBodySkeleton } from "@/components/sections/CartBodySkeleton";
-import { WhatsAppButton } from "@/components/ui/WhatsAppButton";
-import { useCart } from "@/hooks/use-cart";
-import { useProducts } from "@/hooks/use-products";
-import { lineKey } from "@/lib/cart";
-import type { CartItem } from "@/lib/cart";
-import { placeOrder } from "@/lib/orders-api";
-import { buildOrderMessage } from "@/lib/whatsapp-messages";
-import { formatPrice, getWhatsAppLink } from "@/lib/utils";
-import type { CartLine, Product } from "@/types";
-import { recordOrder } from "@/lib/my-orders";
+import { useState } from 'react'
+import { Link } from 'react-router-dom'
+import { CheckCircle2, ShoppingCart } from 'lucide-react'
+import { CartBodySkeleton } from '@/components/sections/CartBodySkeleton'
+import { CartRow } from '@/components/sections/CartRow'
+import { DeliveryForm } from '@/components/sections/DeliveryForm'
+import { ProductsError } from '@/components/sections/ProductsError'
+import { Button } from '@/components/ui/button'
+import { PageHeader } from '@/components/ui/PageHeader'
+import { WhatsAppButton } from '@/components/ui/WhatsAppButton'
+import { useCart } from '@/hooks/use-cart'
+import { useProducts } from '@/hooks/use-products'
+import { lineKey } from '@/lib/cart'
+import type { CartItem } from '@/lib/cart'
+import {
+  cleanDetails,
+  readDetails,
+  saveDetails,
+  validateDetails,
+} from '@/lib/delivery-details'
+import type { DetailErrors } from '@/lib/delivery-details'
+import { recordOrder } from '@/lib/my-orders'
+import { placeOrder } from '@/lib/orders-api'
+import { buildOrderMessage } from '@/lib/whatsapp-messages'
+import { formatPrice, getWhatsAppLink } from '@/lib/utils'
+import type { CartLine, DeliveryDetails, Product } from '@/types'
 
 interface Unavailable {
-  key: string;
-  line: CartLine;
-  product?: Product;
+  key: string
+  line: CartLine
+  product?: Product
 }
 
 interface Placed {
-  id: string;
-  message: string;
+  id: string
+  message: string
 }
 
 function orderErrorMessage(error: unknown) {
   const text =
     error &&
-    typeof error === "object" &&
-    "message" in error &&
-    typeof error.message === "string"
+    typeof error === 'object' &&
+    'message' in error &&
+    typeof error.message === 'string'
       ? error.message.toLowerCase()
-      : "";
+      : ''
 
-  if (text.includes("unavailable")) {
-    return "One of your items is no longer available. Remove it and try again.";
+  if (text.includes('unavailable')) {
+    return 'One of your items is no longer available. Remove it and try again.'
   }
 
-  if (text.includes("uuid") || text.includes("invalid cart")) {
-    return "Something in your cart is out of date. Clear the cart and add your items again.";
+  if (text.includes('uuid') || text.includes('invalid cart')) {
+    return 'Something in your cart is out of date. Clear the cart and add your items again.'
   }
 
-  return "We could not save your order. Check your connection and try again.";
+  if (text.includes('invalid')) {
+    return 'Please check your delivery details and try again.'
+  }
+
+  return 'We could not save your order. Check your connection and try again.'
 }
 
 export default function Cart() {
-  const { lines, setQuantity, remove, clear } = useCart();
-  const { products, isLoading, isError, refetch } = useProducts();
-  const [clearing, setClearing] = useState(false);
-  const [name, setName] = useState("");
-  const [placing, setPlacing] = useState(false);
-  const [error, setError] = useState("");
-  const [placed, setPlaced] = useState<Placed | null>(null);
+  const { lines, setQuantity, remove, clear } = useCart()
+  const { products, isLoading, isError, refetch } = useProducts()
+  const [clearing, setClearing] = useState(false)
+  const [details, setDetails] = useState<DeliveryDetails>(readDetails)
+  const [errors, setErrors] = useState<DetailErrors>({})
+  const [placing, setPlacing] = useState(false)
+  const [error, setError] = useState('')
+  const [placed, setPlaced] = useState<Placed | null>(null)
 
-  const items: CartItem[] = [];
-  const unavailable: Unavailable[] = [];
+  const items: CartItem[] = []
+  const unavailable: Unavailable[] = []
 
   for (const line of lines) {
-    const key = lineKey(line);
-    const product = products.find((entry) => entry.id === line.productId);
+    const key = lineKey(line)
+    const product = products.find((entry) => entry.id === line.productId)
 
-    if (!product || product.stock === "sold-out") {
-      unavailable.push({ key, line, product });
+    if (!product || product.stock === 'sold-out') {
+      unavailable.push({ key, line, product })
     } else {
-      items.push({ key, line, product });
+      items.push({ key, line, product })
     }
   }
 
   const total = items.reduce(
     (sum, { line, product }) => sum + product.price * line.quantity,
     0,
-  );
+  )
+
+  const updateDetails = (patch: Partial<DeliveryDetails>) => {
+    setDetails((current) => ({ ...current, ...patch }))
+    setErrors((current) => {
+      const next = { ...current }
+      for (const key of Object.keys(patch) as (keyof DeliveryDetails)[]) {
+        delete next[key]
+      }
+      return next
+    })
+    setError('')
+  }
 
   const handlePlace = async () => {
-    const trimmed = name.trim();
+    const clean = cleanDetails(details)
+    const found = validateDetails(clean)
+    setErrors(found)
 
-    if (!trimmed) {
-      setError("Please enter your name.");
-      return;
+    if (Object.keys(found).length > 0) {
+      setError('Please complete your delivery details.')
+      document
+        .getElementById('delivery-details')
+        ?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      return
     }
 
-    setError("");
-    setPlacing(true);
-    const popup = window.open("", "_blank");
+    setError('')
+    setPlacing(true)
+    const popup = window.open('', '_blank')
 
     try {
       const orderId = await placeOrder(
-        trimmed,
+        clean,
         items.map(({ line }) => line),
-      );
-      recordOrder(orderId);
+      )
+      recordOrder(orderId)
+      saveDetails(clean)
 
-      const message = buildOrderMessage(trimmed, items, orderId);
+      const message = buildOrderMessage(clean, items, orderId)
 
-      clear();
-      setPlaced({ id: orderId, message });
+      clear()
+      setPlaced({ id: orderId, message })
 
-      if (popup) popup.location.href = getWhatsAppLink(message);
+      if (popup) popup.location.href = getWhatsAppLink(message)
     } catch (caught) {
-      popup?.close();
-      setError(orderErrorMessage(caught));
+      popup?.close()
+      setError(orderErrorMessage(caught))
     } finally {
-      setPlacing(false);
+      setPlacing(false)
     }
-  };
+  }
 
   if (placed) {
     return (
       <>
-        <PageHeader
-          title="Order sent"
-          subtitle="Thank you! We saved your order."
-        />
+        <PageHeader title="Order sent" subtitle="Thank you! We saved your order." />
         <div className="mx-auto w-full max-w-xl space-y-5 px-4 py-10 text-center sm:px-6">
           <div className="space-y-4 rounded-2xl border border-border bg-card p-6">
             <CheckCircle2 size={40} className="mx-auto text-primary" />
@@ -143,14 +169,14 @@ export default function Cart() {
           </Link>
         </div>
       </>
-    );
+    )
   }
 
   return (
     <>
       <PageHeader
         title="Your cart"
-        subtitle="Review your items, then send your order on WhatsApp."
+        subtitle="Check your items, add your delivery details and place your order."
       />
 
       <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6">
@@ -206,7 +232,7 @@ export default function Cart() {
                         className="flex items-center justify-between gap-3"
                       >
                         <span className="min-w-0 truncate font-semibold">
-                          {product ? product.name : "An item"}
+                          {product ? product.name : 'An item'}
                           {line.size && ` (size ${line.size})`}
                         </span>
                         <button
@@ -221,6 +247,23 @@ export default function Cart() {
                   </ul>
                 </section>
               )}
+
+              <section
+                id="delivery-details"
+                className="rounded-2xl border border-border bg-card p-5 sm:p-6"
+              >
+                <h2 className="text-xl font-semibold text-primary">
+                  Delivery details
+                </h2>
+                <p className="mt-1 mb-4 text-sm text-muted-foreground">
+                  We use this only to deliver your order.
+                </p>
+                <DeliveryForm
+                  value={details}
+                  errors={errors}
+                  onChange={updateDetails}
+                />
+              </section>
             </div>
 
             <aside className="h-fit space-y-4 rounded-2xl border border-border bg-card p-5 lg:sticky lg:top-24">
@@ -239,22 +282,8 @@ export default function Cart() {
 
               {items.length > 0 ? (
                 <div className="space-y-3">
-                  <div>
-                    <Label htmlFor="customer-name">Your name</Label>
-                    <Input
-                      id="customer-name"
-                      value={name}
-                      maxLength={80}
-                      onChange={(event) => setName(event.target.value)}
-                      autoComplete="name"
-                    />
-                  </div>
-
                   {error && (
-                    <p
-                      role="alert"
-                      className="text-sm font-semibold text-primary"
-                    >
+                    <p role="alert" className="text-sm font-semibold text-primary">
                       {error}
                     </p>
                   )}
@@ -265,7 +294,7 @@ export default function Cart() {
                     onClick={() => void handlePlace()}
                     className="w-full bg-whatsapp text-whatsapp-foreground hover:bg-whatsapp hover:opacity-90"
                   >
-                    {placing ? "Placing order..." : "Place order on WhatsApp"}
+                    {placing ? 'Placing order...' : 'Place order on WhatsApp'}
                   </Button>
                 </div>
               ) : (
@@ -279,8 +308,8 @@ export default function Cart() {
                   <Button
                     size="sm"
                     onClick={() => {
-                      clear();
-                      setClearing(false);
+                      clear()
+                      setClearing(false)
                     }}
                   >
                     Yes, clear
@@ -307,5 +336,5 @@ export default function Cart() {
         )}
       </div>
     </>
-  );
+  )
 }

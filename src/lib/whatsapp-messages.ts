@@ -1,7 +1,7 @@
 import type { CartItem } from '@/lib/cart'
 import { siteOrigin } from '@/lib/site-url'
 import { formatPrice } from '@/lib/utils'
-import type { Product } from '@/types'
+import type { DeliveryDetails, Product } from '@/types'
 
 const MAX_LISTED = 8
 
@@ -34,7 +34,7 @@ export function buildItemMessage({
 }
 
 export function buildOrderMessage(
-  name: string,
+  details: DeliveryDetails,
   items: CartItem[],
   orderId: string,
 ) {
@@ -47,10 +47,15 @@ export function buildOrderMessage(
   const lines = [
     'Hello, I have placed an order on your website.',
     '',
-    `Name: ${name}`,
-    `Items: ${count} | Total: ${formatPrice(total)}`,
-    '',
+    `Name: ${details.name}`,
+    `Phone: ${details.phone}`,
+    `Address: ${details.address}`,
+    `City: ${details.city}, ${details.state}`,
   ]
+
+  if (details.note) lines.push(`Note: ${details.note}`)
+
+  lines.push('', `Items: ${count} | Total: ${formatPrice(total)}`, '')
 
   items.slice(0, MAX_LISTED).forEach(({ line, product }, index) => {
     const options = [line.size, line.colour].filter(Boolean).join(', ')

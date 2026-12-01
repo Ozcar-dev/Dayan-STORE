@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import { MessageCircle, Phone } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { ProductImage } from '@/components/ui/ProductImage'
+import { whatsappDigits } from '@/lib/delivery-details'
 import { formatWhen } from '@/lib/format-date'
 import { thumbUrl } from '@/lib/image-url'
 import { formatPrice } from '@/lib/utils'
@@ -22,6 +24,8 @@ export function AdminOrderCard({
 }: AdminOrderCardProps) {
   const [confirming, setConfirming] = useState(false)
   const received = order.status === 'received'
+  const where = [order.city, order.state].filter(Boolean).join(', ')
+  const hasDelivery = Boolean(order.phone || order.address || where || order.note)
 
   return (
     <li className="space-y-4 rounded-2xl border border-border bg-card p-4">
@@ -38,6 +42,42 @@ export function AdminOrderCard({
           {formatPrice(order.total)}
         </p>
       </div>
+
+      {hasDelivery && (
+        <div className="space-y-2 rounded-xl bg-secondary p-3 text-sm">
+          <p className="font-heading font-semibold text-primary">
+            Delivery details
+          </p>
+
+          {order.phone && (
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="font-semibold">{order.phone}</span>
+              <a
+                href={`tel:${order.phone}`}
+                className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1 font-semibold hover:bg-background"
+              >
+                <Phone size={14} />
+                Call
+              </a>
+              <a
+                href={`https://wa.me/${whatsappDigits(order.phone)}`}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1 font-semibold hover:bg-background"
+              >
+                <MessageCircle size={14} />
+                WhatsApp
+              </a>
+            </div>
+          )}
+
+          {order.address && <p>{order.address}</p>}
+          {where && <p className="font-semibold">{where}</p>}
+          {order.note && (
+            <p className="text-muted-foreground">Note: {order.note}</p>
+          )}
+        </div>
+      )}
 
       <ul className="space-y-3">
         {order.items.map((item, index) => {

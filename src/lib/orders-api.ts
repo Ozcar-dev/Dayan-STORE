@@ -1,10 +1,10 @@
 import { supabase } from '@/lib/supabase'
-import type { CartLine, Order, OrderStatus } from '@/types'
+import type { CartLine, DeliveryDetails, Order, OrderStatus } from '@/types'
 
 const NOT_SAVED = 'Nothing was saved. Please sign out and sign in again.'
 
 export async function placeOrder(
-  name: string,
+  details: DeliveryDetails,
   lines: CartLine[],
 ): Promise<string> {
   const cart = lines.map((line) => ({
@@ -15,7 +15,12 @@ export async function placeOrder(
   }))
 
   const { data, error } = await supabase.rpc('place_order', {
-    p_name: name,
+    p_name: details.name,
+    p_phone: details.phone,
+    p_address: details.address,
+    p_city: details.city,
+    p_state: details.state,
+    p_note: details.note,
     p_cart: cart,
   })
 
