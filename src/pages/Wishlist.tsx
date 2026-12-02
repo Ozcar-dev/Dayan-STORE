@@ -20,6 +20,7 @@ export default function Wishlist() {
       <PageHeader
         title="Your wishlist"
         subtitle="Pieces you have saved to come back to."
+        scene="heart"
       />
 
       <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6">

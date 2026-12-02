@@ -7,6 +7,7 @@ export default function SizeGuide() {
       <PageHeader
         title="Size Guide"
         subtitle="Find the size that fits you best."
+        scene="spool"
       />
       <SizeChart />
     </>

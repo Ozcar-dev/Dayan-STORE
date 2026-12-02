@@ -4,6 +4,7 @@ import { ContactForm } from '@/components/sections/ContactForm'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { WhatsAppButton } from '@/components/ui/WhatsAppButton'
 import { SITE } from '@/constants/site'
+import { SocialLinks } from '@/components/ui/SocialLinks'
 
 export default function Contact() {
   return (
@@ -11,6 +12,7 @@ export default function Contact() {
       <PageHeader
         title="Contact us"
         subtitle="Message us any time. We reply on WhatsApp."
+        scene="envelope"
       />
 
       <div className="mx-auto grid w-full max-w-6xl gap-8 px-4 py-10 sm:px-6 md:grid-cols-2">
@@ -42,28 +44,7 @@ export default function Contact() {
 
           <section className="rounded-2xl border border-border bg-card p-5">
             <h2 className="text-xl font-semibold text-primary">Find us online</h2>
-            <ul className="mt-2 space-y-1">
-              <li>
-                <a
-                  href={SITE.instagramUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="hover:text-primary"
-                >
-                  Instagram
-                </a>
-              </li>
-              <li>
-                <a
-                  href={SITE.tiktokUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="hover:text-primary"
-                >
-                  TikTok (you can DM us there too)
-                </a>
-              </li>
-            </ul>
+            <SocialLinks/>
           </section>
 
           <p className="text-muted-foreground">

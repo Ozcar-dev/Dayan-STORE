@@ -7,6 +7,7 @@ export default function CustomOrder() {
       <PageHeader
         title="Custom Order"
         subtitle="Can't find what you want? Tell us what you are looking for."
+        scene="spool"
       />
       <div className="mx-auto w-full max-w-2xl px-4 py-10 sm:px-6">
         <CustomOrderForm />

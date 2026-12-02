@@ -7,6 +7,7 @@ export default function Delivery() {
       <PageHeader
         title="Delivery"
         subtitle="How delivery, payment and returns work."
+        scene="gift"
       />
       <DeliveryDetails />
     </>

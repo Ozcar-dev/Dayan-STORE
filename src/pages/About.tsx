@@ -5,7 +5,7 @@ import { SITE } from '@/constants/site'
 export default function About() {
   return (
     <>
-      <PageHeader title="About us" subtitle={SITE.tagline} />
+      <PageHeader title="About us" subtitle={SITE.tagline} scene="pearls"/>
       <AboutStory />
     </>
   )

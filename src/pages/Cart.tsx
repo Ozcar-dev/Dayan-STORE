@@ -177,6 +177,7 @@ export default function Cart() {
       <PageHeader
         title="Your cart"
         subtitle="Check your items, add your delivery details and place your order."
+        scene="bag"
       />
 
       <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6">

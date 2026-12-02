@@ -5,7 +5,7 @@ import { ABOUT } from '@/constants/about'
 export function AboutStory() {
   return (
     <div className="mx-auto w-full max-w-6xl space-y-10 px-4 py-10 sm:px-6">
-      <section className="max-w-3xl space-y-4 text-lg">
+      <section className="max-w-full space-y-4 text-lg">
         <p>{ABOUT.intro}</p>
         <p className="text-muted-foreground">{ABOUT.story}</p>
       </section>

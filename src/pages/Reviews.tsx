@@ -7,6 +7,7 @@ export default function Reviews() {
       <PageHeader
         title="Reviews"
         subtitle="What our customers say about us."
+        scene="gem"
       />
       <ReviewList />
     </>
